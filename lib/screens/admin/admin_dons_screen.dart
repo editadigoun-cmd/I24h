@@ -51,7 +51,7 @@ class _AdminDonsScreenState extends State<AdminDonsScreen> {
               shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 1.25,
               children: [
-                StatCard(value: (total / 100).toStringAsFixed(0), label: 'Total (unités monétaires)', icon: Icons.payments_outlined),
+                StatCard(value: total.toString(), label: 'Total FCFA', icon: Icons.payments_outlined),
                 StatCard(value: '${rows.length}', label: 'Contributions', icon: Icons.people_outline),
                 StatCard(value: '${confirmed}', label: 'Confirmés', icon: Icons.check_circle_outline),
               ],
@@ -62,7 +62,7 @@ class _AdminDonsScreenState extends State<AdminDonsScreen> {
             else
               ...rows.map((item) {
                 final donation = item as Map<String, dynamic>;
-                final amount = ((donation['amount_minor'] as num?) ?? 0) / 100;
+                final amount = ((donation['amount_minor'] as num?) ?? 0);
                 final status = donation['status']?.toString() ?? 'pending';
                 final label = status == 'succeeded' ? 'Confirmé' : status == 'failed' ? 'Échoué' : status == 'refunded' ? 'Remboursé' : 'En attente';
                 return Padding(padding: const EdgeInsets.only(bottom: 9), child: I24HCard(child: Row(children: [
