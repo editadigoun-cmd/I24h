@@ -83,8 +83,8 @@ export default {
         if (event?.uid && event?.readyToStream === true && event?.status?.state === "ready") {
           const live = await env.DB.prepare("SELECT id,title,started_by FROM live_sessions WHERE stream_live_input_uid=? ORDER BY started_at DESC LIMIT 1").bind(env.STREAM_LIVE_INPUT_UID).first();
           const title = live?.title || event?.meta?.name || "Direct vidéo I24H";
-          await env.DB.prepare("INSERT OR IGNORE INTO replays(id,program_id,title,description,stream_uid,thumbnail_key,duration_seconds,status,published_at,created_by) VALUES(?,NULL,?,?,?,?,?,'published',?,?)")
-            .bind(event.uid,title,"Enregistrement automatique du direct I24H",event.uid,event.thumbnail || null,Math.round(Number(event.duration)||0),now(),live?.started_by || null).run();
+          await env.DB.prepare("INSERT INTO replays(id,program_id,title,description,stream_uid,thumbnail_key,duration_seconds,status,published_at,created_by) SELECT ?,NULL,?,?,?,?,?,'published',?,? WHERE NOT EXISTS (SELECT 1 FROM replays WHERE stream_uid=?)")
+            .bind(id(),title,"Enregistrement automatique du direct I24H",event.uid,event.thumbnail || null,Math.round(Number(event.duration)||0),now(),live?.started_by || null,event.uid).run();
         }
         return json({ok:true});
       }
