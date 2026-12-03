@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/i24h_api_client.dart';
 import '../../core/services/i24h_auth_service.dart';
+import 'live_video_player.dart';
 
 class UserAppScreen extends StatefulWidget {
   const UserAppScreen({super.key});
@@ -87,41 +88,7 @@ class _UserAppScreenState extends State<UserAppScreen> {
         ],
       );
 
-  Widget _live() => Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [AppColors.navy, Color(0xFF173E72)]),
-          borderRadius: BorderRadius.circular(28),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
-                const SizedBox(width: 8),
-                const Text('EN DIRECT', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                const Spacer(),
-                const Icon(Icons.graphic_eq_rounded, color: AppColors.gold),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const Text('I24H — La radio en continu', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 8),
-            const Text('Une présence, une parole, un moment.', style: TextStyle(color: Colors.white70)),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 50,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.navy),
-                onPressed: null,
-                icon: const Icon(Icons.hourglass_empty_rounded),
-                label: const Text('Flux audio en cours de configuration'),
-              ),
-            ),
-          ],
-        ),
-      );
+  Widget _live() => const LiveVideoPlayer();
 
   Widget _tile(IconData icon, String title, String subtitle, VoidCallback tap) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
