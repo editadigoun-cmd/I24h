@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:rtmp_streaming/rtmp_streaming.dart';
+import '../../core/services/i24h_api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_widgets.dart';
 
 class AnimateurLiveScreen extends StatefulWidget {
   const AnimateurLiveScreen({super.key});
@@ -10,140 +11,279 @@ class AnimateurLiveScreen extends StatefulWidget {
 }
 
 class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
-  bool live = false;
-  bool mic = true;
+  CameraController? _camera;
+  String? _rtmpUrl;
+  String? _streamKey;
+  String? _error;
+  bool _busy = true;
+  bool _streaming = false;
+  bool _muted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeStudio();
+  }
+
+  Future<void> _initializeStudio() async {
+    try {
+      final credentials =
+          await I24hApiClient.instance.request('/api/live/credentials');
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        throw Exception('Aucune caméra détectée sur cet appareil.');
+      }
+      final controller = CameraController(
+        ResolutionPreset.high,
+        enableAudio: true,
+      );
+      await controller.initialize(cameras.first);
+      await controller.setAudioSettings(128 * 1024);
+      await controller.setVideoSettings(
+        bitrate: 1500 * 1024,
+        width: 1280,
+        height: 720,
+      );
+      await controller.setFrameRate(30);
+
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _camera = controller;
+        _rtmpUrl = credentials['rtmp_url']?.toString();
+        _streamKey = credentials['stream_key']?.toString();
+        _busy = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _startLive() async {
+    final camera = _camera;
+    final baseUrl = _rtmpUrl;
+    final key = _streamKey;
+    if (camera == null || baseUrl == null || key == null) return;
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await camera.startVideoStreaming(
+        '$baseUrl$key',
+        protocol: StreamingProtocol.rtmp,
+      );
+      await I24hApiClient.instance.request(
+        '/api/live/start',
+        method: 'POST',
+        body: {'title': 'I24H — Direct vidéo'},
+      );
+      if (mounted) {
+        setState(() {
+          _streaming = true;
+          _busy = false;
+        });
+      }
+    } catch (e) {
+      try {
+        await camera.stopStreaming();
+      } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _error = 'Impossible de démarrer le direct : $e';
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _stopLive() async {
+    final camera = _camera;
+    setState(() => _busy = true);
+    try {
+      await camera?.stopStreaming();
+      await I24hApiClient.instance.request('/api/live/end', method: 'POST');
+      if (mounted) {
+        setState(() {
+          _streaming = false;
+          _busy = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Arrêt du direct à vérifier : $e';
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _toggleMicrophone() async {
+    final camera = _camera;
+    if (camera == null || !_streaming) return;
+    final nextMuted = !_muted;
+    await camera.setAudioMuted(nextMuted);
+    if (mounted) setState(() => _muted = nextMuted);
+  }
+
+  Future<void> _switchCamera() async {
+    try {
+      await _camera?.switchCamera();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = 'Changement de caméra impossible : $e');
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    final camera = _camera;
+    if (_streaming) {
+      camera?.stopStreaming();
+      I24hApiClient.instance.request('/api/live/end', method: 'POST');
+    }
+    camera?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final camera = _camera;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       children: [
         const Text(
-          'Studio de diffusion',
+          'Studio vidéo I24H',
           style: TextStyle(
             fontSize: 25,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
             color: AppColors.ink,
           ),
         ),
         const SizedBox(height: 6),
         const Text(
-          'Un espace simple pour piloter votre direct.',
-          style: TextStyle(color: AppColors.muted),
+          'Diffusez en direct avec la caméra et le microphone de votre téléphone.',
+          style: TextStyle(color: AppColors.muted, height: 1.4),
         ),
-        const SizedBox(height: 18),
-        Container(
-          height: 210,
-          decoration: BoxDecoration(
-            color: AppColors.ink,
-            borderRadius: BorderRadius.circular(20),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: camera != null && camera.value.isInitialized
+                ? CameraPreview(camera)
+                : ColoredBox(
+                    color: AppColors.ink,
+                    child: Center(
+                      child: _busy
+                          ? const CircularProgressIndicator(
+                              color: AppColors.gold,
+                            )
+                          : const Icon(
+                              Icons.videocam_off_outlined,
+                              color: Colors.white70,
+                              size: 48,
+                            ),
+                    ),
+                  ),
           ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: _streaming ? Colors.redAccent : AppColors.muted,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _streaming ? 'DIFFUSION EN COURS' : 'STUDIO PRÊT',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .8,
+                ),
+              ),
+            ),
+            if (camera != null && camera.value.isInitialized)
+              IconButton.filledTonal(
+                onPressed: _switchCamera,
+                tooltip: 'Changer de caméra',
+                icon: const Icon(Icons.cameraswitch_rounded),
+              ),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              onPressed: _streaming ? _toggleMicrophone : null,
+              tooltip: _muted ? 'Réactiver le micro' : 'Couper le micro',
+              icon: Icon(
+                _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 54,
+          child: FilledButton.icon(
+            onPressed: _busy
+                ? null
+                : (_streaming ? _stopLive : _startLive),
+            style: FilledButton.styleFrom(
+              backgroundColor:
+                  _streaming ? AppColors.danger : AppColors.navy,
+              foregroundColor: Colors.white,
+            ),
+            icon: Icon(
+              _streaming ? Icons.stop_circle_outlined : Icons.live_tv_rounded,
+            ),
+            label: Text(
+              _busy
+                  ? 'Préparation…'
+                  : (_streaming ? 'Arrêter le direct' : 'Démarrer le direct vidéo'),
+            ),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _error!,
+            style: const TextStyle(color: AppColors.danger, height: 1.4),
+          ),
+        ],
+        const SizedBox(height: 18),
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    live ? Icons.graphic_eq : Icons.mic_none_rounded,
-                    color: Colors.white,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'DIFFUSION À CONFIGURER',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Cloudflare Stream Live Input non activé',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(.7),
-                    fontSize: 12,
+                Icon(Icons.info_outline_rounded, color: AppColors.blue),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Le direct est envoyé de façon sécurisée à Cloudflare Stream. La clé de diffusion reste protégée côté serveur et n’est accessible qu’aux animateurs et administrateurs connectés.',
+                    style: TextStyle(color: AppColors.muted, height: 1.45),
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: null,
-                icon: Icon(live ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                label: const Text('Diffusion indisponible'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: live ? AppColors.danger : AppColors.navy,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            IconButton.filledTonal(
-              onPressed: () => setState(() => mic = !mic),
-              icon: Icon(mic ? Icons.mic_rounded : Icons.mic_off_rounded),
-              tooltip: 'Microphone',
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        const SectionTitle(title: 'Contrôles'),
-        I24HCard(
-          child: Column(
-            children: [
-              _statusRow('Microphone', mic ? 'Actif' : 'Muet', mic),
-              _statusRow('Caméra', 'Prête', true),
-              _statusRow('Connexion', '18 Mbps · Stable', true),
-              _statusRow('Console', 'Opérationnelle', true),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Note : les commandes de direct sont actuellement une démonstration locale.',
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
-        ),
       ],
-    );
-  }
-
-  Widget _statusRow(String title, String value, bool ok) {
-    final color = ok ? AppColors.success : AppColors.danger;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          Icon(
-            ok ? Icons.check_circle_outline : Icons.pause_circle_outline,
-            color: color,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
