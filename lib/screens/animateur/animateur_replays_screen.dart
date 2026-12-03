@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/i24h_api_client.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../mobile/replay_video_tile.dart';
 
 class AnimateurReplaysScreen extends StatefulWidget {
   const AnimateurReplaysScreen({super.key});
@@ -42,16 +43,15 @@ class _AnimateurReplaysScreenState extends State<AnimateurReplaysScreen> {
             final replay = item as Map<String, dynamic>;
             final duration = (replay['duration_seconds'] as num?)?.toInt();
             final label = duration == null ? 'Durée non renseignée' : '${duration ~/ 60} min';
-            return Padding(padding: const EdgeInsets.only(bottom: 10), child: I24HCard(child: Row(children: [
-              const Icon(Icons.play_circle_outline_rounded, color: AppColors.navy, size: 30),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(replay['title']?.toString() ?? 'Replay', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
-                const SizedBox(height: 3),
-                Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-              ])),
-              const StatusPill(label: 'Publié', color: AppColors.success),
-            ])));
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ReplayVideoTile(
+                title: replay['title']?.toString() ?? 'Replay',
+                playbackUrl: replay['playback_url']?.toString() ?? '',
+                thumbnailUrl: replay['thumbnail_key']?.toString(),
+                subtitle: label,
+              ),
+            );
           }).toList());
         },
       ),
