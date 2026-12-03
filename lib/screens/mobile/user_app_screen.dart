@@ -11,7 +11,6 @@ class UserAppScreen extends StatefulWidget {
 
 class _UserAppScreenState extends State<UserAppScreen> {
   int tab = 0;
-  bool playing = false;
   bool notifications = true;
   late Future<Map<String, dynamic>> _programsFuture;
   late Future<Map<String, dynamic>> _replaysFuture;
@@ -115,9 +114,9 @@ class _UserAppScreenState extends State<UserAppScreen> {
               height: 50,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.navy),
-                onPressed: () => setState(() => playing = !playing),
-                icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                label: Text(playing ? 'Pause' : 'Écouter le direct'),
+                onPressed: null,
+                icon: const Icon(Icons.hourglass_empty_rounded),
+                label: const Text('Flux audio en cours de configuration'),
               ),
             ),
           ],
