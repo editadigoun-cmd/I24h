@@ -13,6 +13,15 @@ class _UserAppScreenState extends State<UserAppScreen> {
   int tab = 0;
   bool playing = false;
   bool notifications = true;
+  late Future<Map<String, dynamic>> _programsFuture;
+  late Future<Map<String, dynamic>> _replaysFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _programsFuture = I24hApiClient.instance.request('/api/programs', authenticated: false);
+    _replaysFuture = I24hApiClient.instance.request('/api/replays', authenticated: false);
+  }
 
   final titles = const ['Accueil', 'Programme', 'Replay', 'Intentions', 'Profil'];
 
@@ -132,38 +141,90 @@ class _UserAppScreenState extends State<UserAppScreen> {
         ),
       );
 
-  Widget _program() => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text('Programme', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          const Text('Les rendez-vous I24H de la journée', style: TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 18),
-          ...['06:00  Réveil spirituel', '09:00  La matinale I24H', '13:00  Parole & communauté', '18:00  Temps de prière', '21:00  Veillée I24H']
-              .map((x) => Card(
-                    child: ListTile(
-                      title: Text(x, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      trailing: IconButton(onPressed: () => _snack('Rappel activé'), icon: const Icon(Icons.notifications_none_rounded)),
-                    ),
-                  )),
-        ],
+  Widget _program() => FutureBuilder<Map<String, dynamic>>(
+        future: _programsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _loadError('Programme indisponible', () => setState(() {
+              _programsFuture = I24hApiClient.instance.request('/api/programs', authenticated: false);
+            }));
+          }
+          final rows = (snapshot.data?['data'] as List<dynamic>? ?? []);
+          if (rows.isEmpty) {
+            return const Center(child: Padding(
+              padding: EdgeInsets.all(28),
+              child: Text('Aucun programme publié pour le moment.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+            ));
+          }
+          return ListView(padding: const EdgeInsets.all(20), children: [
+            const Text('Programme', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            const Text('Les rendez-vous I24H publiés.', style: TextStyle(color: AppColors.muted)),
+            const SizedBox(height: 18),
+            ...rows.map((item) {
+              final program = item as Map<String, dynamic>;
+              final start = DateTime.tryParse(program['starts_at']?.toString() ?? '')?.toLocal();
+              final end = DateTime.tryParse(program['ends_at']?.toString() ?? '')?.toLocal();
+              String two(int v) => v.toString().padLeft(2, '0');
+              final when = start == null ? 'Horaire à confirmer' : '${two(start.day)}/${two(start.month)} · ${two(start.hour)}:${two(start.minute)}${end == null ? '' : ' — ${two(end.hour)}:${two(end.minute)}'}';
+              return Card(child: ListTile(
+                leading: const Icon(Icons.calendar_month_rounded, color: AppColors.blue),
+                title: Text(program['title']?.toString() ?? 'Émission', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('$when${(program['description']?.toString().isNotEmpty ?? false) ? ' · ${program['description']}' : ''}'),
+              ));
+            }),
+          ]);
+        },
       );
 
-  Widget _replay() => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text('Replay', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 18),
-          ...['La matinale I24H', 'Parole & communauté', 'Temps de prière', 'Veillée I24H']
-              .map((x) => Card(
-                    child: ListTile(
-                      title: Text(x, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: const Text('Disponible à la réécoute'),
-                      trailing: IconButton(onPressed: () => _snack('Lecture lancée'), icon: const Icon(Icons.play_circle_fill_rounded, color: AppColors.blue)),
-                    ),
-                  )),
-        ],
+  Widget _replay() => FutureBuilder<Map<String, dynamic>>(
+        future: _replaysFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _loadError('Replays indisponibles', () => setState(() {
+              _replaysFuture = I24hApiClient.instance.request('/api/replays', authenticated: false);
+            }));
+          }
+          final rows = (snapshot.data?['data'] as List<dynamic>? ?? []);
+          if (rows.isEmpty) {
+            return const Center(child: Padding(
+              padding: EdgeInsets.all(28),
+              child: Text('Aucun replay publié pour le moment.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+            ));
+          }
+          return ListView(padding: const EdgeInsets.all(20), children: [
+            const Text('Replay', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 18),
+            ...rows.map((item) {
+              final replay = item as Map<String, dynamic>;
+              final duration = (replay['duration_seconds'] as num?)?.toInt();
+              final durationLabel = duration == null ? 'Replay disponible' : '${duration ~/ 60} min';
+              return Card(child: ListTile(
+                leading: const Icon(Icons.play_circle_outline_rounded, color: AppColors.blue, size: 32),
+                title: Text(replay['title']?.toString() ?? 'Replay', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('$durationLabel · Publié'),
+              ));
+            }),
+          ]);
+        },
       );
+
+  Widget _loadError(String title, VoidCallback retry) => Center(child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.cloud_off_outlined, color: AppColors.muted, size: 34),
+      const SizedBox(height: 10),
+      Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      OutlinedButton(onPressed: retry, child: const Text('Réessayer')),
+    ]),
+  ));
 
   Widget _intentions() => ListView(
         padding: const EdgeInsets.all(20),
