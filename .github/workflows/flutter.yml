@@ -1,5 +1,9 @@
 name: I24H Flutter CI
 
+concurrency:
+  group: i24h-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
