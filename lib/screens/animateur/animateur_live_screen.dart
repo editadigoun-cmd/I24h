@@ -149,7 +149,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
     try {
       if (_camera == null || _cameras.length < 2) return;
       _cameraIndex = (_cameraIndex + 1) % _cameras.length;
-      await _camera!.switchCamera(_cameras[_cameraIndex]);
+      await _camera!.switchCamera(_cameras[_cameraIndex].name);
     } catch (e) {
       if (mounted) {
         setState(() => _error = 'Changement de caméra impossible : $e');
