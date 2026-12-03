@@ -19,8 +19,8 @@ class _UserAppScreenState extends State<UserAppScreen> {
   @override
   void initState() {
     super.initState();
-    _programsFuture = I24hApiClient.instance.request('/api/programs', authenticated: false);
-    _replaysFuture = I24hApiClient.instance.request('/api/replays', authenticated: false);
+    _programsFuture = I24hApiClient.instance.request('/api/programs');
+    _replaysFuture = I24hApiClient.instance.request('/api/replays');
   }
 
   final titles = const ['Accueil', 'Programme', 'Replay', 'Intentions', 'Profil'];
@@ -149,7 +149,7 @@ class _UserAppScreenState extends State<UserAppScreen> {
           }
           if (snapshot.hasError) {
             return _loadError('Programme indisponible', () => setState(() {
-              _programsFuture = I24hApiClient.instance.request('/api/programs', authenticated: false);
+              _programsFuture = I24hApiClient.instance.request('/api/programs');
             }));
           }
           final rows = (snapshot.data?['data'] as List<dynamic>? ?? []);
@@ -188,7 +188,7 @@ class _UserAppScreenState extends State<UserAppScreen> {
           }
           if (snapshot.hasError) {
             return _loadError('Replays indisponibles', () => setState(() {
-              _replaysFuture = I24hApiClient.instance.request('/api/replays', authenticated: false);
+              _replaysFuture = I24hApiClient.instance.request('/api/replays');
             }));
           }
           final rows = (snapshot.data?['data'] as List<dynamic>? ?? []);
