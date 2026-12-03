@@ -1,24 +1,29 @@
-# i24h — infrastructure Cloudflare
+# I24H — infrastructure Cloudflare
 
-Le backend cible utilise exclusivement les services Cloudflare pour les données et le média applicatif.
+Le backend cible de l'application I24H utilise Cloudflare Workers, D1 et R2. Le code mobile Flutter communique avec l'API Worker ; aucun SDK Supabase n'est requis dans l'application.
 
-## Ressources de production préparées
+## Ressources Cloudflare créées
 
-- D1 : `i24h-db` (juridiction UE, réplication de lecture automatique)
+- D1 : `i24h-db`
 - R2 : `i24h-media`
-- Worker existant `i24h` : ancien service de jetons LiveKit/Supabase, à remplacer après validation du nouveau backend.
-- Worker cible : `i24h-api` (à déployer après ajout des secrets et bindings).
+- Worker API : `i24h-api`
+- URL API : `https://i24h-api.ccds22431.workers.dev`
+- Binding D1 : `DB`
+- Binding R2 : `MEDIA`
+- Secret Worker : `JWT_SECRET` (conservé dans les secrets Cloudflare, jamais dans Git)
 
-## Déploiement
+Le Worker `i24h` historique est distinct du nouveau Worker `i24h-api`. Ne pas le supprimer avant d'avoir vérifié qu'aucun ancien client ne l'utilise encore.
 
-Créer les bindings Worker :
-- `DB` → D1 `i24h-db`
-- `MEDIA` → bucket R2 `i24h-media`
+## Schéma D1
 
-Ajouter le secret `JWT_SECRET` (généré aléatoirement, jamais commité).
-Appliquer `migrations/0001_initial.sql` à la base D1 avant le déploiement.
+La migration `migrations/0001_initial.sql` crée les tables :
+- `users`, `revoked_tokens` et `audit_logs`
+- `programs` et `replays`
+- `intentions`
+- `donations`
+- `live_sessions` et `notifications`
 
-## Routes initiales
+## Routes API actuellement implémentées
 
 - `GET /api/health`
 - `POST /api/auth/register`
@@ -33,12 +38,33 @@ Appliquer `migrations/0001_initial.sql` à la base D1 avant le déploiement.
 - `PATCH /api/admin/users/role` (admin)
 - `GET /api/admin/donations` (admin)
 
-Les paiements doivent être confirmés par webhook signé du prestataire de paiement. Les notifications push mobiles continuent de passer par les passerelles natives FCM/APNs. Les clés de ces prestataires restent dans des secrets Worker.
+Les routes protégées nécessitent un jeton Bearer. Les mots de passe sont dérivés avec PBKDF2 côté Worker ; les jetons d'accès expirent après sept jours et la déconnexion révoque le jeton courant.
 
-## Directs et réunions
+## Interfaces Flutter raccordées à l'API
 
-- Cloudflare Stream Live Inputs : diffusion un-vers-plusieurs et enregistrement automatique.
-- Cloudflare RealtimeKit : réunions audio/vidéo interactives et participants avec rôles.
-- Les identifiants et jetons temporaires sont générés côté Worker, jamais dans l'application mobile.
+- Inscription, connexion, session et déconnexion
+- Tableau de bord administrateur : statistiques calculées à partir des comptes, programmes et dons
+- Utilisateurs : liste D1 et changement de rôle
+- Animateurs : liste des comptes avec le rôle `animateur`
+- Planning administrateur : lecture et création des programmes D1
+- Dons administrateur : lecture des enregistrements D1
+- Replays administrateur et animateur : lecture des replays publiés
+- Espace membre : profil, programmes, replays et dépôt d'intentions
 
-Les ressources Stream et RealtimeKit ne sont pas encore provisionnées ; leur activation est une étape distincte à valider avec les tarifs d'usage.
+Les interfaces qui affichent encore des préférences locales, des paramètres de notification ou des informations de studio ne doivent pas être considérées comme des fonctionnalités serveur terminées.
+
+## Fonctionnalités qui restent à activer
+
+- **Radio en direct et enregistrements :** Cloudflare Stream Live Inputs et lecture HLS. Les ressources Stream ne sont pas provisionnées ; vérifier les tarifs et activer le service avant toute diffusion.
+- **Paiements :** choisir et configurer un prestataire, ajouter ses secrets côté Worker et valider les paiements par webhook signé. Aucune contribution ne doit être affichée comme payée sans confirmation du prestataire.
+- **Notifications push :** terminer l'intégration FCM pour Android et APNs pour iOS, puis créer les routes d'inscription et d'envoi côté Worker.
+- **Modération des intentions :** les routes API de lecture et de modération existent, mais l'interface d'administration dédiée reste à raccorder.
+- **Migration des données historiques :** aucune donnée Supabase n'a encore été importée dans D1. Prévoir un export, une transformation et une vérification des volumes avant bascule définitive.
+
+## Sécurité et déploiement
+
+- Ne jamais ajouter `JWT_SECRET`, les secrets de paiement ou les clés FCM au dépôt Git.
+- Garder les contrôles de rôle côté Worker : masquer un bouton dans Flutter ne constitue pas une autorisation.
+- Appliquer les migrations D1 avant tout nouveau déploiement.
+- Tester les routes protégées avec des comptes membre, animateur et administrateur.
+- Vérifier les sauvegardes et l'export des données avant la suppression de toute ancienne infrastructure.
