@@ -12,6 +12,9 @@ class AnimateurLiveScreen extends StatefulWidget {
 
 class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
   CameraController? _camera;
+  List<dynamic> _cameras = [];
+  int _cameraIndex = 0;
+  bool _cameraReady = false;
   String? _rtmpUrl;
   String? _streamKey;
   String? _error;
@@ -52,6 +55,8 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
       }
       setState(() {
         _camera = controller;
+        _cameras = cameras;
+        _cameraReady = true;
         _rtmpUrl = credentials['rtmp_url']?.toString();
         _streamKey = credentials['stream_key']?.toString();
         _busy = false;
@@ -94,7 +99,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
       }
     } catch (e) {
       try {
-        await camera.stopStreaming();
+        await camera.stopVideoStreaming();
       } catch (_) {}
       if (mounted) {
         setState(() {
@@ -137,7 +142,9 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
 
   Future<void> _switchCamera() async {
     try {
-      await _camera?.switchCamera();
+      if (_camera == null || _cameras.length < 2) return;
+      _cameraIndex = (_cameraIndex + 1) % _cameras.length;
+      await _camera!.switchCamera(_cameras[_cameraIndex]);
     } catch (e) {
       if (mounted) {
         setState(() => _error = 'Changement de caméra impossible : $e');
@@ -180,7 +187,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
           borderRadius: BorderRadius.circular(22),
           child: AspectRatio(
             aspectRatio: 16 / 9,
-            child: camera != null && camera.value.isInitialized
+            child: camera != null && _cameraReady
                 ? CameraPreview(camera)
                 : ColoredBox(
                     color: AppColors.ink,
