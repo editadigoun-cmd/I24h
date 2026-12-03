@@ -3,6 +3,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/i24h_api_client.dart';
 import '../../core/services/i24h_auth_service.dart';
 import 'live_video_player.dart';
+import 'replay_video_tile.dart';
 
 class UserAppScreen extends StatefulWidget {
   const UserAppScreen({super.key});
@@ -173,11 +174,12 @@ class _UserAppScreenState extends State<UserAppScreen> {
               final replay = item as Map<String, dynamic>;
               final duration = (replay['duration_seconds'] as num?)?.toInt();
               final durationLabel = duration == null ? 'Replay disponible' : '${duration ~/ 60} min';
-              return Card(child: ListTile(
-                leading: const Icon(Icons.play_circle_outline_rounded, color: AppColors.blue, size: 32),
-                title: Text(replay['title']?.toString() ?? 'Replay', style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('$durationLabel · Publié'),
-              ));
+              return ReplayVideoTile(
+                title: replay['title']?.toString() ?? 'Replay',
+                playbackUrl: replay['playback_url']?.toString() ?? '',
+                thumbnailUrl: replay['thumbnail_key']?.toString(),
+                subtitle: '$durationLabel · Publié',
+              );
             }),
           ]);
         },
