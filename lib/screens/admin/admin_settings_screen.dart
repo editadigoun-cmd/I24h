@@ -56,6 +56,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             _serviceRow('Stockage R2', data['storage'] == true),
             const SizedBox(height: 10),
             _serviceRow('Direct vidéo Cloudflare Stream', data['videoLiveConfigured'] == true),
+            const SizedBox(height: 10),
+            _serviceRow('Enregistrement automatique des replays', data['videoReplayAutoSaveConfigured'] == true),
           ]));
         },
       ),
