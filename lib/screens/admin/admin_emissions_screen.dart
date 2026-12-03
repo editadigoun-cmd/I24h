@@ -21,6 +21,8 @@ class _AdminEmissionsScreenState extends State<AdminEmissionsScreen> {
     await replaysFuture;
   }
 
+  String _two(int value) => value.toString().padLeft(2, '0');
+
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: _refresh,
@@ -51,7 +53,7 @@ class _AdminEmissionsScreenState extends State<AdminEmissionsScreen> {
             final seconds = (replay['duration_seconds'] as num?)?.toInt();
             final duration = seconds == null ? 'Durée non renseignée' : '${seconds ~/ 60} min';
             final published = DateTime.tryParse(replay['published_at']?.toString() ?? '')?.toLocal();
-            final date = published == null ? 'Date non renseignée' : '${published.day.toString().padLeft(2,'0')}/${published.month.toString().padLeft(2,'0')}/${published.year}';
+            final date = published == null ? 'Date non renseignée' : '${_two(published.day)}/${_two(published.month)}/${published.year}';
             return Padding(padding: const EdgeInsets.only(bottom: 10), child: I24HCard(child: Row(children: [
               Container(width: 48, height: 48, decoration: BoxDecoration(color: AppColors.sky, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.play_circle_outline, color: AppColors.blue)),
               const SizedBox(width: 12),
