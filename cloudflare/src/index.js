@@ -63,7 +63,7 @@ export default {
     if (!env.DB || !env.JWT_SECRET) return json({error:"Backend non configuré."},503);
     try {
       if (request.method === "GET" && url.pathname === "/api/health") {
-        return json({service:"i24h-api",status:"ok",database:!!env.DB,storage:!!env.MEDIA});
+        return json({service:"i24h-api",status:"ok",database:!!env.DB,storage:!!env.MEDIA,videoLiveConfigured:!!(env.STREAM_LIVE_INPUT_UID&&env.STREAM_RTMP_URL&&env.STREAM_RTMP_KEY&&env.STREAM_PLAYBACK_URL)});
       }
 
       if (request.method === "POST" && url.pathname === "/api/auth/register") {
@@ -100,6 +100,49 @@ export default {
         return json({ok:true});
       }
       if (!user) return json({error:"Authentification requise."},401);
+
+      if (url.pathname === "/api/live/status" && request.method === "GET") {
+        const session = await env.DB.prepare("SELECT id,title,status,started_at,ended_at FROM live_sessions ORDER BY created_at DESC LIMIT 1").first();
+        const live = session?.status === "live";
+        return json({
+          configured: !!env.STREAM_PLAYBACK_URL,
+          live,
+          session: session || null,
+          playback_url: live ? env.STREAM_PLAYBACK_URL : null
+        });
+      }
+      if (url.pathname === "/api/live/credentials" && request.method === "GET") {
+        if (!requireRole(user,["admin","animateur"])) return json({error:"Accès refusé."},403);
+        if (!env.STREAM_LIVE_INPUT_UID || !env.STREAM_RTMP_URL || !env.STREAM_RTMP_KEY || !env.STREAM_PLAYBACK_URL) {
+          return json({error:"La diffusion vidéo Cloudflare Stream n'est pas configurée."},503);
+        }
+        return json({
+          live_input_uid: env.STREAM_LIVE_INPUT_UID,
+          rtmp_url: env.STREAM_RTMP_URL,
+          stream_key: env.STREAM_RTMP_KEY,
+          playback_url: env.STREAM_PLAYBACK_URL
+        });
+      }
+      if (url.pathname === "/api/live/start" && request.method === "POST") {
+        if (!requireRole(user,["admin","animateur"])) return json({error:"Accès refusé."},403);
+        if (!env.STREAM_LIVE_INPUT_UID || !env.STREAM_RTMP_URL || !env.STREAM_RTMP_KEY || !env.STREAM_PLAYBACK_URL) {
+          return json({error:"La diffusion vidéo Cloudflare Stream n'est pas configurée."},503);
+        }
+        const b = await bodyJson(request);
+        const title = String(b?.title || "Direct vidéo I24H").trim().slice(0,160);
+        const startedAt = now();
+        await env.DB.prepare("UPDATE live_sessions SET status='ended',ended_at=? WHERE status='live'").bind(startedAt).run();
+        const sessionId = id();
+        await env.DB.prepare("INSERT INTO live_sessions(id,title,status,stream_live_input_uid,started_by,started_at) VALUES(?,?,'live',?,?,?)")
+          .bind(sessionId,title,env.STREAM_LIVE_INPUT_UID,user.id,startedAt).run();
+        return json({ok:true,id:sessionId,title,started_at:startedAt},201);
+      }
+      if (url.pathname === "/api/live/end" && request.method === "POST") {
+        if (!requireRole(user,["admin","animateur"])) return json({error:"Accès refusé."},403);
+        const endedAt = now();
+        await env.DB.prepare("UPDATE live_sessions SET status='ended',ended_at=? WHERE status='live'").bind(endedAt).run();
+        return json({ok:true,ended_at:endedAt});
+      }
 
       if (url.pathname === "/api/programs" && request.method === "GET") {
         const rows = await env.DB.prepare("SELECT id,title,description,category,starts_at,ends_at,status FROM programs WHERE status!='cancelled' ORDER BY starts_at LIMIT 200").all();
