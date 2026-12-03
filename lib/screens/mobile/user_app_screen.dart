@@ -260,7 +260,7 @@ class _UserAppScreenState extends State<UserAppScreen> {
           _setting(Icons.info_outline_rounded, 'À propos de I24H', _about),
           _setting(Icons.help_outline_rounded, 'Aide & assistance', _help),
           _setting(Icons.shield_outlined, 'Confidentialité', _privacy),
-          _setting(Icons.logout_rounded, 'Se déconnecter', () => Navigator.pushReplacementNamed(context, '/login')),
+          _setting(Icons.logout_rounded, 'Se déconnecter', _signOut),
         ],
       );
 
