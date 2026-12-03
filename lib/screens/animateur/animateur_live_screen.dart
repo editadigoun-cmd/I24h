@@ -119,7 +119,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
     final camera = _camera;
     setState(() => _busy = true);
     try {
-      await camera?.stopStreaming();
+      await camera?.stopVideoStreaming();
       await I24hApiClient.instance.request('/api/live/end', method: 'POST');
       if (mounted) {
         setState(() {
@@ -161,7 +161,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
   void dispose() {
     final camera = _camera;
     if (_streaming) {
-      camera?.stopStreaming();
+      camera?.stopVideoStreaming();
       I24hApiClient.instance.request('/api/live/end', method: 'POST');
     }
     camera?.dispose();
@@ -231,7 +231,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
                 ),
               ),
             ),
-            if (camera != null && camera.value.isInitialized)
+            if (camera != null && camera.value.isInitialized == true)
               IconButton.filledTonal(
                 onPressed: _switchCamera,
                 tooltip: 'Changer de caméra',
