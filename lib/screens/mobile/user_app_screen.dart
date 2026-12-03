@@ -250,7 +250,7 @@ class _UserAppScreenState extends State<UserAppScreen> {
           final user = snapshot.data;
           final name = user?.fullName.isNotEmpty == true ? user!.fullName : 'Mon espace I24H';
           final email = user?.email ?? '';
-          final initials = name.trim().isEmpty ? 'I' : name.trim().split(RegExp(r'\\s+')).take(2).map((part) => part[0].toUpperCase()).join();
+          final initials = name.trim().isEmpty ? 'I' : name.trim().split(RegExp(r'\s+')).take(2).map((part) => part[0].toUpperCase()).join();
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
