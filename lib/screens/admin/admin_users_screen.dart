@@ -21,6 +21,16 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Future<Map<String, dynamic>> _loadUsers() =>
       I24hApiClient.instance.request('/api/admin/users');
 
+  Future<void> _changeRole(String userId, String role) async {
+    try {
+      await I24hApiClient.instance.request('/api/admin/users/role', method: 'PATCH', body: {'user_id': userId, 'role': role});
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rôle mis à jour.')));
+    } on ApiException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
   Future<void> _refresh() async {
     setState(() => usersFuture = _loadUsers());
     await usersFuture;
@@ -73,7 +83,19 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     Text(role == 'admin' ? 'Administrateur' : role == 'animateur' ? 'Animateur' : 'Membre',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.blue)),
                   ])),
-                  StatusPill(label: active ? 'Actif' : 'Suspendu', color: active ? AppColors.success : AppColors.danger),
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    StatusPill(label: active ? 'Actif' : 'Suspendu', color: active ? AppColors.success : AppColors.danger),
+                    PopupMenuButton<String>(
+                      tooltip: 'Modifier le rôle',
+                      onSelected: (value) => _changeRole(user['id'].toString(), value),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'member', child: Text('Membre')),
+                        PopupMenuItem(value: 'animateur', child: Text('Animateur')),
+                        PopupMenuItem(value: 'admin', child: Text('Administrateur')),
+                      ],
+                      child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.more_horiz, color: AppColors.muted)),
+                    ),
+                  ]),
                 ])),
               );
             }).toList());
