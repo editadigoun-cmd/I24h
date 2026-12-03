@@ -57,7 +57,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  live ? 'VOUS ÊTES EN DIRECT' : 'PRÊT À DIFFUSER',
+                  'DIFFUSION À CONFIGURER',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -66,7 +66,7 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  live ? 'Le Grand Direct · 14:00 — 18:00' : 'Aucun direct en cours',
+                  'Cloudflare Stream Live Input non activé',
                   style: TextStyle(
                     color: Colors.white.withOpacity(.7),
                     fontSize: 12,
@@ -81,9 +81,9 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
           children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: () => setState(() => live = !live),
+                onPressed: null,
                 icon: Icon(live ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                label: Text(live ? 'Arrêter le direct' : 'Démarrer le direct'),
+                label: const Text('Diffusion indisponible'),
                 style: FilledButton.styleFrom(
                   backgroundColor: live ? AppColors.danger : AppColors.navy,
                   foregroundColor: Colors.white,
