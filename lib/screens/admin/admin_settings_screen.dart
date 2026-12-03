@@ -54,14 +54,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             _serviceRow('Base de données D1', data['database'] == true),
             const SizedBox(height: 10),
             _serviceRow('Stockage R2', data['storage'] == true),
+            const SizedBox(height: 10),
+            _serviceRow('Direct vidéo Cloudflare Stream', data['videoLiveConfigured'] == true),
           ]));
         },
       ),
       const SizedBox(height: 16),
       I24HCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Services à finaliser', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
+        const Text('Autres services à finaliser', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
         const SizedBox(height: 12),
-        const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.graphic_eq, color: AppColors.muted), title: Text('Cloudflare Stream'), subtitle: Text('Diffusion radio et replays — activation requise')),
         const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.notifications_outlined, color: AppColors.muted), title: Text('FCM / APNs'), subtitle: Text('Notifications push — configuration requise')),
         const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.payments_outlined, color: AppColors.muted), title: Text('Prestataire de paiement'), subtitle: Text('Dons — identifiants et webhooks requis')),
       ])),
