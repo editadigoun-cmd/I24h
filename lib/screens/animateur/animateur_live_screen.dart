@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rtmp_streaming/rtmp_streaming.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../core/services/i24h_api_client.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -32,6 +33,10 @@ class _AnimateurLiveScreenState extends State<AnimateurLiveScreen> {
     try {
       final credentials =
           await I24hApiClient.instance.request('/api/live/credentials');
+      final permissions = await [Permission.camera, Permission.microphone].request();
+      if (permissions[Permission.camera]?.isGranted != true || permissions[Permission.microphone]?.isGranted != true) {
+        throw Exception('Autorisez la caméra et le microphone pour lancer le direct.');
+      }
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
         throw Exception('Aucune caméra détectée sur cet appareil.');
