@@ -62,6 +62,33 @@ export default {
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
     if (!env.DB || !env.JWT_SECRET) return json({error:"Backend non configuré."},503);
     try {
+      if (request.method === "POST" && url.pathname === "/api/webhooks/stream") {
+        if (!env.STREAM_WEBHOOK_SECRET) return json({error:"Webhook non configuré."},503);
+        const rawBody = await request.text();
+        const header = request.headers.get("Webhook-Signature") || "";
+        const parts = Object.fromEntries(header.split(",").map(part => part.trim().split("=",2)));
+        const timestamp = Number(parts.time);
+        const signature = parts.sig1 || "";
+        if (!timestamp || Math.abs(Math.floor(Date.now()/1000)-timestamp) > 300 || !signature) {
+          return json({error:"Signature webhook invalide."},401);
+        }
+        const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(env.STREAM_WEBHOOK_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+        const digest = await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(timestamp+"."+rawBody));
+        const expected = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+        if (expected.length !== signature.length) return json({error:"Signature webhook invalide."},401);
+        let mismatch = 0;
+        for (let i=0;i<expected.length;i++) mismatch |= expected.charCodeAt(i)^signature.charCodeAt(i);
+        if (mismatch !== 0) return json({error:"Signature webhook invalide."},401);
+        const event = JSON.parse(rawBody);
+        if (event?.uid && event?.readyToStream === true && event?.status?.state === "ready") {
+          const live = await env.DB.prepare("SELECT id,title,started_by FROM live_sessions WHERE stream_live_input_uid=? ORDER BY started_at DESC LIMIT 1").bind(env.STREAM_LIVE_INPUT_UID).first();
+          const title = live?.title || event?.meta?.name || "Direct vidéo I24H";
+          await env.DB.prepare("INSERT OR IGNORE INTO replays(id,program_id,title,description,stream_uid,thumbnail_key,duration_seconds,status,published_at,created_by) VALUES(?,NULL,?,?,?,?,?,'published',?,?)")
+            .bind(event.uid,title,"Enregistrement automatique du direct I24H",event.uid,event.thumbnail || null,Math.round(Number(event.duration)||0),now(),live?.started_by || null).run();
+        }
+        return json({ok:true});
+      }
+
       if (request.method === "GET" && url.pathname === "/api/health") {
         return json({service:"i24h-api",status:"ok",database:!!env.DB,storage:!!env.MEDIA,videoLiveConfigured:!!(env.STREAM_LIVE_INPUT_UID&&env.STREAM_RTMP_URL&&env.STREAM_RTMP_KEY&&env.STREAM_PLAYBACK_URL)});
       }
