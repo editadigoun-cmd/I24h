@@ -1,5 +1,9 @@
 name: Build I24H APK
 
+concurrency:
+  group: i24h-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
