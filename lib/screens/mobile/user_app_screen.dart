@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/services/i24h_api_client.dart';
+import '../../core/services/i24h_auth_service.dart';
 
 class UserAppScreen extends StatefulWidget {
   const UserAppScreen({super.key});
@@ -270,15 +272,43 @@ class _UserAppScreenState extends State<UserAppScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
           FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _snack('Votre intention a été enregistrée.');
+            onPressed: () async {
+              final value = controller.text.trim();
+              if (value.length < 3) {
+                _snack('Veuillez saisir une intention plus complète.');
+                return;
+              }
+              try {
+                await I24hApiClient.instance.request(
+                  '/api/intentions',
+                  method: 'POST',
+                  body: {'content': value, 'is_anonymous': false},
+                );
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                _snack('Votre intention a bien été envoyée.');
+              } on ApiException catch (error) {
+                _snack(error.message);
+              } catch (_) {
+                _snack('Impossible d’envoyer votre intention. Réessayez.');
+              }
             },
             child: const Text('Envoyer'),
           ),
         ],
       ),
     );
+  }
+
+
+  Future<void> _signOut() async {
+    try {
+      await I24hAuthService.instance.logout();
+    } catch (_) {
+      // Le jeton local est supprimé même si le réseau est indisponible.
+    }
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
   }
 
   void _snack(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
