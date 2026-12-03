@@ -32,6 +32,8 @@ jobs:
         run: flutter create . --platforms=android,web --project-name=i24h
       - name: Get dependencies
         run: flutter pub get
+      - name: Remove generated Flutter sample test
+        run: rm -f test/widget_test.dart
       - name: Analyze
         run: dart analyze lib
       - name: Test
