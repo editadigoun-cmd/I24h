@@ -91,6 +91,8 @@ class _AdminPlanningScreenState extends State<AdminPlanningScreen> {
     }
   }
 
+  String _two(int value) => value.toString().padLeft(2, '0');
+
   String? _validateTime(String? value) {
     if (value == null || !RegExp(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$').hasMatch(value)) return 'Format HH:MM';
     return null;
@@ -124,7 +126,7 @@ class _AdminPlanningScreenState extends State<AdminPlanningScreen> {
             final program = item as Map<String, dynamic>;
             final starts = DateTime.tryParse(program['starts_at']?.toString() ?? '')?.toLocal();
             final ends = DateTime.tryParse(program['ends_at']?.toString() ?? '')?.toLocal();
-            final time = starts == null ? 'Date à confirmer' : '${starts.day.toString().padLeft(2,'0')}/${starts.month.toString().padLeft(2,'0')} · ${starts.hour.toString().padLeft(2,'0')}:${starts.minute.toString().padLeft(2,'0')}${ends == null ? '' : ' — ${ends.hour.toString().padLeft(2,'0')}:${ends.minute.toString().padLeft(2,'0')}'}';
+            final time = starts == null ? 'Date à confirmer' : '${_two(starts.day)}/${_two(starts.month)} · ${_two(starts.hour)}:${_two(starts.minute)}${ends == null ? '' : ' — ${_two(ends.hour)}:${_two(ends.minute)}'}';
             final status = program['status']?.toString() ?? 'scheduled';
             return Padding(padding: const EdgeInsets.only(bottom: 10), child: I24HCard(child: Row(children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: AppColors.navy.withOpacity(.07), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.schedule, color: AppColors.navy)),
