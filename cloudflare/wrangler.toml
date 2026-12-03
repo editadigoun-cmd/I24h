@@ -1,0 +1,15 @@
+name = "i24h-api"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "i24h-db"
+database_id = "adacc3f9-155f-40c1-801b-c24e56e6b636"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "i24h-media"
+
+[observability]
+enabled = true
