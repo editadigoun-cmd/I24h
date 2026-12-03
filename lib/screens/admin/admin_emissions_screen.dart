@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/i24h_api_client.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../mobile/replay_video_tile.dart';
 
 class AdminEmissionsScreen extends StatefulWidget {
   const AdminEmissionsScreen({super.key});
@@ -34,7 +35,7 @@ class _AdminEmissionsScreenState extends State<AdminEmissionsScreen> {
       I24HCard(child: Row(children: [
         const Icon(Icons.info_outline_rounded, color: AppColors.blue),
         const SizedBox(width: 10),
-        const Expanded(child: Text('La publication de nouveaux replays sera activée après la configuration de Cloudflare Stream.', style: TextStyle(color: AppColors.muted, fontSize: 12))),
+        const Expanded(child: Text('Chaque direct terminé est enregistré automatiquement par Cloudflare Stream et publié ici après traitement.', style: TextStyle(color: AppColors.muted, fontSize: 12))),
       ])),
       const SizedBox(height: 16),
       FutureBuilder<Map<String, dynamic>>(
@@ -54,16 +55,15 @@ class _AdminEmissionsScreenState extends State<AdminEmissionsScreen> {
             final duration = seconds == null ? 'Durée non renseignée' : '${seconds ~/ 60} min';
             final published = DateTime.tryParse(replay['published_at']?.toString() ?? '')?.toLocal();
             final date = published == null ? 'Date non renseignée' : '${_two(published.day)}/${_two(published.month)}/${published.year}';
-            return Padding(padding: const EdgeInsets.only(bottom: 10), child: I24HCard(child: Row(children: [
-              Container(width: 48, height: 48, decoration: BoxDecoration(color: AppColors.sky, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.play_circle_outline, color: AppColors.blue)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(replay['title']?.toString() ?? 'Replay', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
-                const SizedBox(height: 3),
-                Text('$date · $duration', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-              ])),
-              const StatusPill(label: 'Publié', color: AppColors.success),
-            ])));
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ReplayVideoTile(
+                title: replay['title']?.toString() ?? 'Replay',
+                playbackUrl: replay['playback_url']?.toString() ?? '',
+                thumbnailUrl: replay['thumbnail_key']?.toString(),
+                subtitle: '$date · $duration',
+              ),
+            );
           }).toList());
         },
       ),
