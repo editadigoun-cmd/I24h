@@ -15,12 +15,14 @@ class _UserAppScreenState extends State<UserAppScreen> {
   bool notifications = true;
   late Future<Map<String, dynamic>> _programsFuture;
   late Future<Map<String, dynamic>> _replaysFuture;
+  late Future<I24hUser?> _userFuture;
 
   @override
   void initState() {
     super.initState();
     _programsFuture = I24hApiClient.instance.request('/api/programs');
     _replaysFuture = I24hApiClient.instance.request('/api/replays');
+    _userFuture = I24hAuthService.instance.currentUser();
   }
 
   final titles = const ['Accueil', 'Programme', 'Replay', 'Intentions', 'Profil'];
@@ -242,26 +244,36 @@ class _UserAppScreenState extends State<UserAppScreen> {
         ],
       );
 
-  Widget _profile(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Center(
-            child: Container(
-              width: 86,
-              height: 86,
-              decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
-              child: const Icon(Icons.person_rounded, color: Colors.white, size: 44),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Center(child: Text('Mon espace I24H', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
-          const SizedBox(height: 26),
-          _setting(Icons.notifications_none_rounded, 'Notifications', _notifications),
-          _setting(Icons.info_outline_rounded, 'À propos de I24H', _about),
-          _setting(Icons.help_outline_rounded, 'Aide & assistance', _help),
-          _setting(Icons.shield_outlined, 'Confidentialité', _privacy),
-          _setting(Icons.logout_rounded, 'Se déconnecter', _signOut),
-        ],
+  Widget _profile(BuildContext context) => FutureBuilder<I24hUser?>(
+        future: _userFuture,
+        builder: (context, snapshot) {
+          final user = snapshot.data;
+          final name = user?.fullName.isNotEmpty == true ? user!.fullName : 'Mon espace I24H';
+          final email = user?.email ?? '';
+          final initials = name.trim().isEmpty ? 'I' : name.trim().split(RegExp(r'\\s+')).take(2).map((part) => part[0].toUpperCase()).join();
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Center(child: Container(
+                width: 86, height: 86,
+                decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
+                child: Center(child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900))),
+              )),
+              const SizedBox(height: 14),
+              Center(child: Text(name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+              if (email.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Center(child: Text(email, style: const TextStyle(color: AppColors.muted))),
+              ],
+              const SizedBox(height: 26),
+              _setting(Icons.notifications_none_rounded, 'Notifications', _notifications),
+              _setting(Icons.info_outline_rounded, 'À propos de I24H', _about),
+              _setting(Icons.help_outline_rounded, 'Aide & assistance', _help),
+              _setting(Icons.shield_outlined, 'Confidentialité', _privacy),
+              _setting(Icons.logout_rounded, 'Se déconnecter', _signOut),
+            ],
+          );
+        },
       );
 
   Widget _setting(IconData icon, String title, VoidCallback action) => Card(
