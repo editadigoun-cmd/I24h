@@ -90,7 +90,7 @@ export default {
       }
 
       if (request.method === "GET" && url.pathname === "/api/health") {
-        return json({service:"i24h-api",status:"ok",database:!!env.DB,storage:!!env.MEDIA,videoLiveConfigured:!!(env.STREAM_LIVE_INPUT_UID&&env.STREAM_RTMP_URL&&env.STREAM_RTMP_KEY&&env.STREAM_PLAYBACK_URL)});
+        return json({service:"i24h-api",status:"ok",database:!!env.DB,storage:!!env.MEDIA,videoLiveConfigured:!!(env.STREAM_LIVE_INPUT_UID&&env.STREAM_RTMP_URL&&env.STREAM_RTMP_KEY&&env.STREAM_PLAYBACK_URL),videoReplayAutoSaveConfigured:env.STREAM_LIVE_RECORDING_MODE==="automatic"&&!!env.STREAM_WEBHOOK_SECRET});
       }
 
       if (request.method === "POST" && url.pathname === "/api/auth/register") {
