@@ -184,7 +184,13 @@ export default {
       }
       if (url.pathname === "/api/replays" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT id,program_id,title,description,stream_uid,thumbnail_key,duration_seconds,published_at FROM replays WHERE status='published' ORDER BY published_at DESC LIMIT 100").all();
-        return json({data:rows.results||[]});
+        const data=(rows.results||[]).map(row=>({
+          ...row,
+          playback_url: row.stream_uid && env.STREAM_PLAYBACK_URL && env.STREAM_LIVE_INPUT_UID
+            ? env.STREAM_PLAYBACK_URL.replace(env.STREAM_LIVE_INPUT_UID,row.stream_uid)
+            : null
+        }));
+        return json({data});
       }
       if (url.pathname === "/api/intentions" && request.method === "POST") {
         const b=await bodyJson(request); if(!b?.content || String(b.content).trim().length<3) return json({error:"Votre intention est vide."},400);
